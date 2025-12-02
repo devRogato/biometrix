@@ -1,0 +1,124 @@
+import datetime
+import getpass
+import time
+
+class Usuario:
+    def __init__(self, nome, email, senha, is_admin=False):
+        self.nome = nome
+        self.email = email
+        self.senha = senha
+        self.is_admin = is_admin
+
+class Biometrix:
+    def __init__(self):
+        self.usuarios = []
+        self.logs = []
+        self.tentativas_falhas = 0
+        self.bloqueado = False
+        
+        # Criação do usuário Admin padrão
+        self.adicionar_usuario_inicial("Admin", "admin@biometrix.com", "admin123", True)
+        # Usuário comum para teste
+        self.adicionar_usuario_inicial("Lucas", "lucas@usf.edu.br", "123456", False)
+
+    def adicionar_usuario_inicial(self, nome, email, senha, is_admin):
+        novo_user = Usuario(nome, email, senha, is_admin)
+        self.usuarios.append(novo_user)
+
+    def registrar_log(self, nome_usuario, status):
+        data_hora = datetime.datetime.now().strftime("%d/%m/%Y %H:%M:%S")
+        mensagem = f"[{data_hora}] Usuário: {nome_usuario} | Status: {status}"
+        self.logs.append(mensagem)
+        print(f"LOG: {mensagem}") # Feedback visual
+
+    def login(self):
+        if self.bloqueado:
+            print("\n!!! SISTEMA BLOQUEADO POR SEGURANÇA !!!")
+            print("Contate o administrador físico para desbloquear.")
+            return None
+
+        print("\n--- BIOMETRIX LOGIN ---")
+        email = input("Email: ")
+        senha = input("Senha (ou simulação de biometria): ")
+
+        usuario_encontrado = None
+        for u in self.usuarios:
+            if u.email == email and u.senha == senha:
+                usuario_encontrado = u
+                break
+        
+        if usuario_encontrado:
+            print(f"\n>> Acesso PERMITIDO. Bem-vindo, {usuario_encontrado.nome}!")
+            print(">> A Porta foi DESTRANCADA.")
+            self.registrar_log(usuario_encontrado.nome, "ACESSO PERMITIDO")
+            self.tentativas_falhas = 0 # Reseta tentativas
+            return usuario_encontrado
+        else:
+            self.tentativas_falhas += 1
+            print(f"\n>> Acesso NEGADO. Senha incorreta.")
+            self.registrar_log(email, "FALHA DE LOGIN")
+            
+            if self.tentativas_falhas >= 3:
+                self.bloqueado = True
+                print("!!! MÚLTIPLAS TENTATIVAS FALHAS DETECTADAS. SISTEMA BLOQUEADO !!!")
+            return None
+
+    def menu_admin(self):
+        while True:
+            print("\n--- PAINEL DO ADMINISTRADOR ---")
+            print("1. Cadastrar Novo Usuário")
+            print("2. Ver Histórico de Acessos")
+            print("3. Desbloquear Sistema")
+            print("4. Sair (Logout)")
+            opcao = input("Escolha: ")
+
+            if opcao == '1':
+                nome = input("Nome: ")
+                email = input("Email: ")
+                senha = input("Senha: ")
+                self.adicionar_usuario_inicial(nome, email, senha, False)
+                print("Usuário cadastrado com sucesso!")
+            elif opcao == '2':
+                print("\n--- HISTÓRICO DE ACESSOS ---")
+                for log in self.logs:
+                    print(log)
+            elif opcao == '3':
+                self.bloqueado = False
+                self.tentativas_falhas = 0
+                print("Sistema desbloqueado manualmente.")
+            elif opcao == '4':
+                break
+
+    def menu_usuario(self, usuario):
+        while True:
+            print(f"\n--- PAINEL DE {usuario.nome.upper()} ---")
+            print("1. Ver Meu Histórico (Simulado)")
+            print("2. Trancar Porta/Sair")
+            opcao = input("Escolha: ")
+
+            if opcao == '1':
+                print("Exibindo logs filtrados para este usuário...")
+                for log in self.logs:
+                    if usuario.nome in log:
+                        print(log)
+            elif opcao == '2':
+                print("Saindo...")
+                break
+
+    def iniciar(self):
+        while True:
+            usuario_logado = self.login()
+            if usuario_logado:
+                if usuario_logado.is_admin:
+                    self.menu_admin()
+                else:
+                    self.menu_usuario(usuario_logado)
+            
+            cont = input("\nPressionar ENTER para voltar à tela de login (ou 'q' para fechar o sistema): ")
+            if cont.lower() == 'q':
+                break
+
+if __name__ == "__main__":
+    sistema = Biometrix()
+    sistema.iniciar()
+
